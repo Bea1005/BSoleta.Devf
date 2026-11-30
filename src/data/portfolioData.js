@@ -268,7 +268,7 @@ export const PROJECTS = [
     liveUrl: '#',
     repoUrl: '#',
     // Demo video slot: e.g. '/assets/videos/project-4-demo.mp4' or an external video URL
-    videoUrl: '/assets/images/my projects/Video Demonstration_Masahe.mov',
+    videoUrl: 'https://drive.google.com/file/d/1TvCK7FG8QadG3h8CCEFzoOlTRSmbenjR/view?usp=sharing',
     // Dedicated APK download slot: e.g. '/assets/downloads/inventory-pos.apk' or Google Drive/GitHub Release APK link
     apkUrl: '/assets/images/my projects/Masahe.apk',
   },
