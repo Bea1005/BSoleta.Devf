@@ -34,6 +34,24 @@ const HERO_ROLE_PHRASES = [
   'MERN Stack Developer',
 ];
 
+function normalizeVideoSource(rawUrl) {
+  const trimmed = rawUrl ? String(rawUrl).trim() : '';
+  if (!trimmed) return { type: 'empty', src: '' };
+
+  const fileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+  const queryMatch = trimmed.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i);
+  const driveId = fileMatch?.[1] || queryMatch?.[1];
+
+  if (driveId) {
+    return {
+      type: 'gdrive',
+      src: `https://drive.google.com/file/d/${driveId}/preview`,
+    };
+  }
+
+  return { type: 'video', src: trimmed };
+}
+
 export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('bea-theme') || 'dark');
   const [isLoading, setIsLoading] = useState(true);
@@ -44,6 +62,7 @@ export default function App() {
   const [certFilter, setCertFilter] = useState('All');
   const [selectedProject, setSelectedProject] = useState(null);
   const [videoModalProject, setVideoModalProject] = useState(null);
+  const [videoError, setVideoError] = useState('');
   const [selectedCert, setSelectedCert] = useState(null);
   const [accentIndex, setAccentIndex] = useState(0);
   const [accentPaused, setAccentPaused] = useState(false);
@@ -1000,50 +1019,105 @@ export default function App() {
       )}
 
       {/* VIDEO PREVIEW MODAL */}
-      {videoModalProject && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setVideoModalProject(null)}
-        >
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="modal-close"
-              aria-label="Close modal"
-              onClick={() => setVideoModalProject(null)}
-            >
-              ✕
-            </button>
-            <span className="project-badge">Demo Video</span>
-            <h3 className="project-title">{videoModalProject.title}</h3>
-            {videoModalProject.videoUrl ? (
-              <div className="video-preview-wrap">
-                <video
-                  src={videoModalProject.videoUrl}
-                  controls
-                  autoPlay
-                  className="video-preview-player"
-                >
-                  Your browser does not support the video tag.
-                </video>
-              </div>
-            ) : (
-              <div className="video-empty-state">
-                <p className="project-desc">
-                  No demo video link has been added yet for this project.
-                </p>
-                <p className="project-meta">
-                  To add one, set <code>videoUrl</code> in{' '}
-                  <code>frontend/src/data/portfolioData.js</code> (e.g.{' '}
-                  <code>/assets/videos/demo.mp4</code>).
-                </p>
-              </div>
-            )}
+      {videoModalProject && (() => {
+        const videoSource = normalizeVideoSource(videoModalProject.videoUrl);
+        const closeVideoModal = () => {
+          setVideoModalProject(null);
+          setVideoError('');
+        };
+
+        return (
+          <div
+            className="modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            onClick={closeVideoModal}
+          >
+            <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                className="modal-close"
+                aria-label="Close modal"
+                onClick={closeVideoModal}
+              >
+                ✕
+              </button>
+              <span className="project-badge">Demo Video</span>
+              <h3 className="project-title">{videoModalProject.title}</h3>
+
+              {videoSource.type === 'gdrive' && (
+                <>
+                  <div className="video-preview-wrap">
+                    <iframe
+                      src={videoSource.src}
+                      title={`${videoModalProject.title} Demo Video`}
+                      className="video-preview-iframe"
+                      allow="autoplay; fullscreen; encrypted-media"
+                      allowFullScreen
+                    />
+                  </div>
+                  <p className="video-gdrive-note">
+                    If the video asks for permission or fails to load, make sure the Google Drive file is shared as{' '}
+                    <strong>&ldquo;Anyone with the link&rdquo; (Viewer)</strong>.
+                  </p>
+                </>
+              )}
+
+              {videoSource.type === 'video' && (
+                <>
+                  <div className="video-preview-wrap">
+                    <video
+                      key={videoSource.src}
+                      src={videoSource.src}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="video-preview-player"
+                      onError={(e) => {
+                        const code = e.currentTarget.error?.code;
+                        const reasonMap = {
+                          1: 'Playback aborted (MediaError code 1).',
+                          2: 'Network error while loading video (MediaError code 2).',
+                          3: 'Video decoding failed or corrupted file (MediaError code 3).',
+                          4: 'Video file not found (404) or unsupported format/codec (MediaError code 4).',
+                        };
+                        const msg =
+                          reasonMap[code] ||
+                          'Unable to load video file. Check the path and file format.';
+                        console.error('Video playback error:', {
+                          code,
+                          src: videoSource.src,
+                        });
+                        setVideoError(`${msg} Failing URL: ${videoSource.src}`);
+                      }}
+                    >
+                      Your browser does not support the video tag.
+                    </video>
+                  </div>
+                  {videoError && (
+                    <div className="video-error-box" role="alert">
+                      {videoError}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {videoSource.type === 'empty' && (
+                <div className="video-empty-state">
+                  <p className="project-desc">
+                    No demo video link has been added yet for this project.
+                  </p>
+                  <p className="project-meta">
+                    To add one, set <code>videoUrl</code> in{' '}
+                    <code>frontend/src/data/portfolioData.js</code> (e.g.{' '}
+                    <code>/assets/videos/demo.mp4</code> or a Google Drive share link).
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* CERTIFICATE PREVIEW MODAL */}
       {selectedCert && (
