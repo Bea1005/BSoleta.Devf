@@ -12,10 +12,15 @@ import {
   TESTIMONIALS,
 } from './data/portfolioData';
 
+const isLocalHost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1');
+
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   import.meta.env.VITE_API_URL ||
-  'http://localhost:5000';
+  (isLocalHost ? 'http://localhost:5000' : '');
 const THEMES = [
   { id: 'light', label: 'Light', icon: '☀' },
   { id: 'dark', label: 'Dark', icon: '☾' },
@@ -25,7 +30,8 @@ const HERO_ACCENT_WORDS = ['CLEAN', 'MODERN', 'SCALABLE', 'INNOVATIVE', 'RELIABL
 const HERO_ROLE_PHRASES = [
   'Hi! I\'m Bea Soleta, 4th-Year BSIT Student (Major in Software Development) & Team Programmer / Capstone Developer',
   'Full-Stack & UI Designer',
-  'Marinduque State University',
+  'Junior Web Developer',
+  'MERN Stack Developer',
 ];
 
 export default function App() {
@@ -229,7 +235,7 @@ export default function App() {
     } catch {
       setFormStatus({
         type: 'error',
-        text: `Could not reach the backend server at ${API_BASE_URL}. Make sure the backend is running, or email ${PROFILE.email} directly.`,
+        text: `Could not reach the contact server. Please email beasoleta048@gmail.com directly.`,
       });
     } finally {
       setSubmitting(false);
